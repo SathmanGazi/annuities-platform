@@ -191,7 +191,7 @@ export const mockQuoteResults: QuoteResult[] = [
   {
     productId: 1010,
     companyName: 'Sentinel Security Life',
-    productName: 'Personal Choice 5',
+    productName: 'Personal Choice 5 (NQ Only)',
     ratingAmBest: 'B++',
     interestType: 'Multi-Year Guaranteed',
     termYears: 5,
@@ -205,7 +205,7 @@ export const mockQuoteResults: QuoteResult[] = [
     hasMva: false,
     hasRop: false,
     waivers: ['Death', 'Nursing Home'],
-    qualified: true,
+    qualified: false,  // Non-qualified only
     combinedStates: 'ALL',
   },
   {
@@ -253,7 +253,7 @@ export const mockQuoteResults: QuoteResult[] = [
   {
     productId: 2001,
     companyName: 'Athene',
-    productName: 'Athene Amplify',
+    productName: 'Athene Amplify (NQ Only)',
     ratingAmBest: 'A',
     interestType: 'Fixed Index',
     termYears: 7,
@@ -268,7 +268,7 @@ export const mockQuoteResults: QuoteResult[] = [
     hasMva: true,
     hasRop: false,
     waivers: ['Death', 'Terminal Illness', 'Nursing Home'],
-    qualified: true,
+    qualified: false,  // Non-qualified only
     combinedStates: 'ALL',
   },
   {
@@ -336,6 +336,13 @@ export const stateRestrictions: Record<number, string[]> = {
   1010: ['NY', 'CA'], // Example: Sentinel not available in NY, CA
 };
 
+// Qualified funding types (tax-advantaged accounts)
+const QUALIFIED_FUNDING_TYPES = [
+  'ira', 'iraRollover', 'iraTransfer', 'roth',
+  'four01k', 'four01a', 'four03b', 'four57',
+  'sepIra', 'keogh', 'pension', 'profitSharing'
+];
+
 // Filter function to simulate backend query
 export function filterQuotes(
   results: QuoteResult[],
@@ -370,6 +377,15 @@ export function filterQuotes(
       if (excluded && excluded.includes(params.state)) {
         return false;
       }
+    }
+
+    // Filter by funding type (qualified vs non-qualified)
+    if (params.fundingType) {
+      const isQualifiedFunding = QUALIFIED_FUNDING_TYPES.includes(params.fundingType);
+      if (isQualifiedFunding && !product.qualified) {
+        return false; // Qualified funding needs qualified-eligible product
+      }
+      // Non-qualified funds can go into any product, so no filter needed
     }
 
     // Filter by age (simplified - real would check age requirements table)
